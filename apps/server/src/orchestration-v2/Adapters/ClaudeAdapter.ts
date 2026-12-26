@@ -117,7 +117,11 @@ import * as ProviderProcesses from "../../process/providerProcesses.ts";
 import * as SpawnWorker from "../../process/SpawnWorker.ts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { routineSpan } from "@t3tools/shared/observability";
-import { applyClaudePromptEffortPrefix, SLASH_COMMAND_PATTERN } from "@t3tools/shared/model";
+import {
+  applyClaudePromptEffortPrefix,
+  modelSelectionsEqual,
+  SLASH_COMMAND_PATTERN,
+} from "@t3tools/shared/model";
 import { quoteGitPatchPath } from "@t3tools/shared/gitPatchPath";
 import { compareSemverVersions, parseSemver } from "@t3tools/shared/semver";
 import {
@@ -427,6 +431,7 @@ function claudeProviderTurnTokenUsage(
   updatedAt: string,
   autoCompactWindow = "",
   requestedAt?: DateTime.Utc,
+  promptCacheSelection?: ModelSelection,
 ) {
   // After an advisor call, the response totals can count the same context twice.
   const sample = usage.iterations?.findLast((iteration) => iteration.type === "message") ?? usage;
@@ -448,7 +453,12 @@ function claudeProviderTurnTokenUsage(
     reasoningOutputTokens: 0,
     ...(promptCacheTtlMs === undefined ? {} : { promptCacheTtlMs }),
     ...claudeAutoCompactThreshold(autoCompactWindow, maxTokens),
-    ...(promptCacheExpiresAt === undefined ? {} : { promptCacheExpiresAt }),
+    ...(promptCacheExpiresAt === undefined
+      ? {}
+      : {
+          promptCacheExpiresAt,
+          ...(promptCacheSelection === undefined ? {} : { promptCacheSelection }),
+        }),
     updatedAt,
   };
 }
@@ -6432,6 +6442,8 @@ interface ActiveClaudeTurnContext {
   streamUsage: {
     readonly messageId: string;
     requestedAt?: DateTime.Utc;
+    /** Set when the request ran on another selection than its run records. */
+    changedSelection?: ModelSelection;
     usage: ClaudeMessageUsage | null;
   } | null;
   compactionTokens: number | undefined;
@@ -8350,7 +8362,16 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
           const now = yield* DateTime.now;
           // Only message_start marks the request start; an assistant snapshot
           // arrives after generation, so it leaves the cache expiry unknown.
-          if (requestStarted && context.streamUsage !== null) context.streamUsage.requestedAt = now;
+          if (requestStarted && context.streamUsage !== null) {
+            context.streamUsage.requestedAt = now;
+            const running = (yield* Ref.get(queryContext))?.selection.modelSelection;
+            if (
+              running !== undefined &&
+              !modelSelectionsEqual(running, context.input.modelSelection)
+            ) {
+              context.streamUsage.changedSelection = running;
+            }
+          }
           const maxTokens = claudeContextWindow(context.input.modelSelection, context.modelCatalog);
           const tokenUsage =
             typeof usage === "number"
@@ -8366,6 +8387,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                   DateTime.formatIso(now),
                   context.autoCompactWindow,
                   context.streamUsage?.requestedAt,
+                  context.streamUsage?.changedSelection,
                 );
           if ("inputTokens" in tokenUsage) {
             if (tokenUsage.inputTokens <= 0) return;

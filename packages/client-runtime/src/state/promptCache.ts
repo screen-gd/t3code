@@ -72,7 +72,7 @@ export function selectThreadPromptCache(
   return {
     expiresAtMs,
     ttlMs: usage.promptCacheTtlMs,
-    selection: run.modelSelection,
+    selection: usage.promptCacheSelection ?? run.modelSelection,
     executedModel: turn?.model,
   };
 }

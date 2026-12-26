@@ -135,6 +135,17 @@ describe("prompt cache expiry", () => {
     expect(applies(opus, "claude-sonnet-4-6")).toBe(false);
   });
 
+  it("belongs to the selection a change during the run switched to", () => {
+    const max = createModelSelection(claude, opus.model, [{ id: "effort", value: "max" }]);
+    const cache = selectThreadPromptCache(
+      thread({
+        lastUsage: { ...usage("2026-06-01T12:00:00.000Z", HOUR), promptCacheSelection: max },
+      }),
+    )!;
+    expect(promptCacheApplies(cache, max, providers)).toBe(true);
+    expect(promptCacheApplies(cache, opus, providers)).toBe(false);
+  });
+
   it.each([
     [HOUR, 43, "42m", "warm"],
     [HOUR, 6, "5m", "warm"],

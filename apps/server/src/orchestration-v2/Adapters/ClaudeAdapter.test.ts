@@ -5273,6 +5273,24 @@ describe("ClaudeAdapter skills, steering & model/selection updates", () => {
         { effortLevel: "high", fastMode: null, ultracode: null },
       ]);
       assert.lengthOf(hSteer.claude.offers(), 2);
+      yield* hSteer.claude.emitAndWait(
+        F.streamDelta({
+          type: "message_start",
+          message: {
+            id: "after-steer",
+            usage: {
+              input_tokens: 3,
+              cache_creation_input_tokens: 900,
+              cache_creation: { ephemeral_1h_input_tokens: 900, ephemeral_5m_input_tokens: 0 },
+            },
+          },
+        }),
+      );
+      const { providerTurn: steered } = yield* hSteer.harness.awaitEventOf(
+        "provider_turn.updated",
+        (e) => e.providerTurn.tokenUsage !== undefined,
+      );
+      assert.deepEqual(steered.tokenUsage?.promptCacheSelection, sonnet);
 
       const hWake = yield* makeClaudeHarness({ modelSelection: opus });
       yield* hWake.startTurn("Kick off.");
