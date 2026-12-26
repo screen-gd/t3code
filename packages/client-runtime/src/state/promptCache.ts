@@ -112,10 +112,10 @@ export function promptCacheApplies(
 
 export type PromptCacheTone = "warm" | "expiring" | "expired";
 
-/** What clients show for a cache with `secondsLeft`, as `countdownClock` reports it. */
-export function describePromptCache(ttlMs: number, secondsLeft: number, resolve: M) {
-  const seconds = Math.min(secondsLeft, Math.floor(ttlMs / 1000));
-  if (seconds <= 0) {
+/** What clients show for a cache with `minutesLeft`, as `countdownClock` reports it. */
+export function describePromptCache(ttlMs: number, minutesLeft: number, resolve: M) {
+  const minutes = Math.min(minutesLeft, Math.ceil(ttlMs / 60_000));
+  if (minutes <= 0) {
     return {
       tone: "expired" as PromptCacheTone,
       label: resolve(msg({ context: "the prompt cache has expired" })`Expired`),
@@ -124,17 +124,20 @@ export function describePromptCache(ttlMs: number, secondsLeft: number, resolve:
     };
   }
   const label =
-    seconds < 60
-      ? resolve(msg({ context: "time until the prompt cache expires, seconds" })`${{ seconds }}s`)
+    minutes === 1
+      ? resolve(msg({ context: "time until the prompt cache expires, under a minute" })`<1m`)
       : resolve(
           msg({
             context: "time until the prompt cache expires, minutes",
-          })`${{ minutes: Math.floor(seconds / 60) }}m`,
+          })`${{ minutes: minutes - 1 }}m`,
         );
   return {
-    tone: (seconds < (ttlMs > 5 * 60_000 ? 5 * 60 : 60) ? "expiring" : "warm") as PromptCacheTone,
+    tone: (minutes <= (ttlMs > 5 * 60_000 ? 5 : 1) ? "expiring" : "warm") as PromptCacheTone,
     label,
-    title: resolve(msg`Prompt cache expires in about ${{ time: label }}`),
+    title:
+      minutes === 1
+        ? resolve(msg("Prompt cache expires in less than a minute"))
+        : resolve(msg`Prompt cache expires in about ${{ time: label }}`),
     detail: resolve(
       msg("After that, your next message re-reads the whole conversation at full price."),
     ),

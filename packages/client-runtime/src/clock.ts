@@ -172,18 +172,15 @@ export function toServerClock(environmentId: EnvironmentId, clientMs: number): n
 }
 
 /**
- * Whole seconds until a deadline the environment's host stamped, in steps of a minute until less
- * than one is left. Notifies only when that value changes, and stops at 0.
+ * Minutes until a deadline the environment's host stamped, counting the one under way: 1 is the
+ * last minute and 0 is past it. Wakes once a minute, and stops at 0.
  */
 export function countdownClock(
   environmentId: EnvironmentId,
   deadlineMs: number,
 ): ClockStore<number> {
   const readLeftMs = () => deadlineMs - toServerClock(environmentId, Date.now());
-  const getSnapshot = () => {
-    const seconds = Math.max(0, Math.floor(readLeftMs() / 1000));
-    return seconds < 60 ? seconds : seconds - (seconds % 60);
-  };
+  const getSnapshot = () => Math.max(0, Math.ceil(readLeftMs() / 60_000));
   return {
     getSnapshot,
     subscribe(listener) {
@@ -191,7 +188,7 @@ export function countdownClock(
       let timer: ReturnType<typeof setTimeout> | undefined;
       const schedule = () => {
         const leftMs = readLeftMs();
-        if (!(leftMs >= 1000)) return;
+        if (!(leftMs > 0)) return;
         timer = setTimeout(
           () => {
             const next = getSnapshot();
@@ -201,7 +198,7 @@ export function countdownClock(
             }
             schedule();
           },
-          (leftMs % (leftMs < 60_000 ? 1000 : 60_000)) + 1,
+          leftMs % 60_000 || 60_000,
         );
       };
       schedule();

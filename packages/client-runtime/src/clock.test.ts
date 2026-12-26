@@ -94,7 +94,7 @@ describe("server clock", () => {
     unsubscribe();
   });
 
-  it("counts down to a host deadline by the minute, then by the second", () => {
+  it("counts down to a host deadline once a minute", () => {
     const now = 10 * HOUR;
     vi.useFakeTimers({ now });
     const environmentId = EnvironmentId.make("countdown");
@@ -108,11 +108,8 @@ describe("server clock", () => {
     const shown: number[] = [clock.getSnapshot()];
     const unsubscribe = clock.subscribe(() => shown.push(clock.getSnapshot()));
 
-    vi.advanceTimersByTime(92_600);
-    expect(shown).toEqual([120, 60, 59, 58, 57]);
     vi.advanceTimersByTime(HOUR);
-    expect(shown.length).toBe(62);
-    expect(shown.at(-1)).toBe(0);
+    expect(shown).toEqual([3, 2, 1, 0]);
     expect(vi.getTimerCount()).toBe(0);
     unsubscribe();
   });

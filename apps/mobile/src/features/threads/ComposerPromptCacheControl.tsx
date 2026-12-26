@@ -16,8 +16,8 @@ export function ComposerPromptCacheControl(props: {
   readonly size: "regular" | "large";
 }) {
   const m = useMessages();
-  const secondsLeft = useVisibleCountdown(props.environmentId, props.cache.expiresAtMs);
-  const { tone, label, title, detail } = describePromptCache(props.cache.ttlMs, secondsLeft, m);
+  const minutesLeft = useVisibleCountdown(props.environmentId, props.cache.expiresAtMs);
+  const { tone, label, title, detail } = describePromptCache(props.cache.ttlMs, minutesLeft, m);
   return (
     <ComposerInlineControl
       size={props.size}

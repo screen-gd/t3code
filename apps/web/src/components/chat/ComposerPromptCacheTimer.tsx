@@ -61,10 +61,10 @@ function PromptCacheControl(props: {
           </span>
           {tone === "expired"
             ? null
-            : [59 * 60, 59].map((seconds) => (
+            : [60, 1].map((minutes) => (
                 // Holds the widest reading's width, so the row never shifts on a tick.
-                <span key={seconds} aria-hidden className="invisible col-start-1 row-start-1">
-                  {describePromptCache(props.cache.ttlMs, seconds, m).label}
+                <span key={minutes} aria-hidden className="invisible col-start-1 row-start-1">
+                  {describePromptCache(props.cache.ttlMs, minutes, m).label}
                 </span>
               ))}
         </span>

@@ -136,14 +136,14 @@ describe("prompt cache expiry", () => {
   });
 
   it.each([
-    [HOUR, 2_520, "42m", "warm"],
-    [HOUR, 300, "5m", "warm"],
-    [HOUR, 240, "4m", "expiring"],
-    [HOUR, 59, "59s", "expiring"],
+    [HOUR, 43, "42m", "warm"],
+    [HOUR, 6, "5m", "warm"],
+    [HOUR, 5, "4m", "expiring"],
+    [HOUR, 1, "<1m", "expiring"],
     [HOUR, 0, "Expired", "expired"],
-    [5 * 60_000, 240, "4m", "warm"],
-    [5 * 60_000, 59, "59s", "expiring"],
-  ])("with a %i ms lifetime and %i s left reads %s", (ttlMs, secondsLeft, label, tone) => {
-    expect(describePromptCache(ttlMs, secondsLeft, mSource)).toMatchObject({ label, tone });
+    [5 * 60_000, 2, "1m", "warm"],
+    [5 * 60_000, 1, "<1m", "expiring"],
+  ])("with a %i ms lifetime in minute %i reads %s", (ttlMs, minutesLeft, label, tone) => {
+    expect(describePromptCache(ttlMs, minutesLeft, mSource)).toMatchObject({ label, tone });
   });
 });

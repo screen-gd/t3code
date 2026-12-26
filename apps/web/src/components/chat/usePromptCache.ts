@@ -47,6 +47,6 @@ export function usePromptCacheText(
   const m = useMessages();
   const view = useOwnerWindow();
   const clock = visibleClock(countdownClock(environmentId, expiresAtMs), view);
-  const secondsLeft = useSyncExternalStore(clock.subscribe, clock.getSnapshot);
-  return describePromptCache(ttlMs, secondsLeft, m);
+  const minutesLeft = useSyncExternalStore(clock.subscribe, clock.getSnapshot);
+  return describePromptCache(ttlMs, minutesLeft, m);
 }

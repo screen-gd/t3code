@@ -42,8 +42,8 @@ export function PromptCacheControl(props: {
 }) {
   const m = useMessages();
   const theme = useTheme();
-  const secondsLeft = useCountdownClock(props.environmentId, props.cache.expiresAtMs);
-  const { tone, label, title, detail } = describePromptCache(props.cache.ttlMs, secondsLeft, m);
+  const minutesLeft = useCountdownClock(props.environmentId, props.cache.expiresAtMs);
+  const { tone, label, title, detail } = describePromptCache(props.cache.ttlMs, minutesLeft, m);
   const expiring = tone === "expiring";
   return (
     <Pressable
