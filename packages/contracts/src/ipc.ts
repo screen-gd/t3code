@@ -3,7 +3,7 @@ import type { DatabaseMigrationProgress } from "./server.ts";
 import type { PreviewCaptureFailureEncoded } from "./previewCapture.ts";
 
 import { SnapShotSource } from "./chatAttachment.ts";
-import { EnvironmentId, PortSchema, TrimmedNonEmptyString } from "./baseSchemas.ts";
+import { EnvironmentId, PortSchema, ThreadId, TrimmedNonEmptyString } from "./baseSchemas.ts";
 import { BrowserProfileId } from "./browserProfile.ts";
 import type {
   BrowserImportResult,
@@ -1149,6 +1149,22 @@ export const DesktopAppleSpeechTranscribeInputSchema = Schema.Struct({
 export const SystemSettingsPaneSchema = Schema.Literals(["full-disk-access"]);
 export type SystemSettingsPane = typeof SystemSettingsPaneSchema.Type;
 
+export const DesktopTraySnapshot = Schema.Struct({
+  threads: Schema.Array(
+    Schema.Struct({
+      environmentId: EnvironmentId,
+      threadId: ThreadId,
+      title: Schema.String,
+      project: Schema.String,
+      status: Schema.Literals(["approval", "input", "failed", "running"]),
+      startedAt: Schema.NullOr(Schema.Number),
+    }),
+  ),
+  finished: Schema.Boolean,
+});
+export type DesktopTraySnapshot = typeof DesktopTraySnapshot.Type;
+export type DesktopTrayThread = DesktopTraySnapshot["threads"][number];
+
 export interface DesktopBridge {
   isCustomFrontend?: () => boolean;
   restoreBundledFrontend?: () => Promise<void>;
@@ -1166,6 +1182,7 @@ export interface DesktopBridge {
   getClientPlatform: () => string;
   restartAudioService?: () => Promise<boolean>;
   setNotificationBadge: (badge: { count: number; image: string | null }) => Promise<void>;
+  setTraySnapshot?: (snapshot: DesktopTraySnapshot) => Promise<void>;
   onNotificationBadgeClear: (listener: () => void) => () => void;
   onSystemResume: (listener: () => void) => () => void;
   onTrackpadScrollBegin: (listener: () => void) => () => void;

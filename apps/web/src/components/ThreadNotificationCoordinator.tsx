@@ -10,6 +10,7 @@ import { isShownUnderParent } from "@t3tools/client-runtime/state/threads";
 import type { AnyRouter } from "@tanstack/react-router";
 import { parseThreadKey, threadKey } from "@t3tools/client-runtime/state/entities";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { DesktopTrayThread } from "@t3tools/contracts/ipc";
 import type { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
 import { monitorHoldsWakeCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import type { ClientSettings } from "@t3tools/contracts/settings";
@@ -22,7 +23,11 @@ import {
   ShieldQuestionIcon,
 } from "lucide-react";
 
-import { getClientSettings, subscribeClientSettings } from "../hooks/useSettings";
+import {
+  getClientSettings,
+  subscribeClientSettings,
+  updateClientSettings,
+} from "../hooks/useSettings";
 import { resolveThreadOpenRoute } from "../lib/sideChatPane";
 import { isWindowsPlatform } from "../lib/utils";
 import { selectActiveRightPanelSurface, useRightPanelStore } from "../rightPanelStore";
@@ -40,6 +45,7 @@ import {
 import { resolveBackgroundThreadRequest } from "./backgroundThreadAnnouncement";
 import {
   resolveThreadListStatus,
+  nextTraySnapshot,
   type ThreadListStatus,
 } from "@t3tools/client-runtime/state/thread-status";
 import {
@@ -112,6 +118,64 @@ export function startThreadNotifications(
   let scopedProjectKeys: ReadonlySet<string> | null = null;
   const inProjectScope = (environmentId: EnvironmentId, thread: EnvironmentThreadShell) =>
     scopedProjectKeys === null || scopedProjectKeys.has(`${environmentId}:${thread.projectId}`);
+
+  const sendTray = window.desktopBridge?.setTraySnapshot;
+  const unsubscribeTray =
+    sendTray &&
+    window.desktopBridge?.onMenuAction((action) => {
+      if (action === "tray-settings") {
+        void router.navigate({
+          to: "/settings/labs",
+          hash: "keep-running-in-tray",
+          hashScrollIntoView: false,
+        });
+      } else if (action === "tray-toggle-notify") {
+        void updateClientSettings({ trayNotifyOnFinish: !getClientSettings().trayNotifyOnFinish });
+      } else if (action.startsWith("tray-thread:")) {
+        const ref = parseThreadKey(action.slice("tray-thread:".length));
+        const thread = watched.get(ref.environmentId)?.previous.get(ref.threadId)?.thread;
+        if (!revealThreadPopout(ref)) {
+          void router.navigate({
+            to: "/$environmentId/$threadId",
+            params: resolveThreadOpenRoute(ref, thread ?? null, false),
+          });
+        }
+      }
+    });
+  let lastTray: readonly DesktopTrayThread[] | null = null;
+  let trayQueued = false;
+  const scheduleTray = () => {
+    if (!sendTray || trayQueued) return;
+    if (!getClientSettings().keepRunningInTray) {
+      lastTray = null;
+      return;
+    }
+    trayQueued = true;
+    queueMicrotask(() => {
+      if (!trayQueued) return;
+      trayQueued = false;
+      const settings = getClientSettings();
+      if (!settings.keepRunningInTray) return;
+      const hidden = registry.get(environmentThreadShells.hiddenThreadKeysAtom);
+      const now = Date.now();
+      const snapshot = nextTraySnapshot({
+        previous: lastTray,
+        environments: watched,
+        broadcastMode: settings.broadcastMode,
+        visible: (thread) =>
+          inProjectScope(thread.environmentId, thread) &&
+          !hidden.has(threadKey({ environmentId: thread.environmentId, threadId: thread.id })) &&
+          !isSnoozedForNotification(thread, null, now),
+        projectTitle: ({ environmentId, projectId }) =>
+          registry.get(environmentProjects.projectAtom({ environmentId, projectId }))?.title ?? "",
+      });
+      if (!snapshot) return;
+      lastTray = snapshot.threads;
+      void sendTray(snapshot).catch(() => {
+        if (lastTray === snapshot.threads) lastTray = null;
+      });
+    });
+  };
 
   const activeThread = () =>
     (router.state.matches.at(-1)?.params ?? {}) as {
@@ -241,6 +305,7 @@ export function startThreadNotifications(
       );
     };
     closeMatchingNotifications(shouldClose);
+    scheduleTray();
   };
   const clearBadge = () => {
     badged.clear();
@@ -452,6 +517,7 @@ export function startThreadNotifications(
     }
     entry.reconnecting = false;
     entry.previous = next;
+    scheduleTray();
     entry.gate.retain(new Set(next.keys()));
     const now = Date.now();
     for (const [prior, state] of changed) {
@@ -502,6 +568,7 @@ export function startThreadNotifications(
         // Clear the comparison on disconnect so a reconnect observes even the same rows.
         threads = null;
         entry.reconnecting = true;
+        scheduleTray();
         entry.gate.pause();
       },
       { immediate: true },
@@ -527,8 +594,9 @@ export function startThreadNotifications(
   };
 
   const syncEnvironments = () => {
-    const { notificationMode, inAppNotificationsEnabled } = getClientSettings();
-    const enabled = notificationMode !== "off" || inAppNotificationsEnabled;
+    const { notificationMode, inAppNotificationsEnabled, keepRunningInTray } = getClientSettings();
+    const enabled =
+      notificationMode !== "off" || inAppNotificationsEnabled || (sendTray && keepRunningInTray);
     if (!enabled) closeToasts(() => true);
     const environmentIds = enabled ? registry.get(environmentSummaries.environmentIdsAtom) : [];
     const activeIds = new Set(environmentIds);
@@ -540,6 +608,7 @@ export function startThreadNotifications(
     for (const environmentId of environmentIds) {
       if (!watched.has(environmentId)) watched.set(environmentId, watchEnvironment(environmentId));
     }
+    scheduleTray();
   };
 
   const pruneRemovedEnvironments = () => {
@@ -636,6 +705,8 @@ export function startThreadNotifications(
   onSettings();
 
   return () => {
+    trayQueued = false;
+    unsubscribeTray?.();
     unsubscribeSettings();
     unsubscribeProjectScope();
     for (const unsubscribe of unsubscribeProjects) unsubscribe();

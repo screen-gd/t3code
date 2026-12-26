@@ -1,4 +1,7 @@
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { DesktopTraySnapshot, DesktopTrayThread } from "@t3tools/contracts/ipc";
 import { resolveThreadConnectionStatus, type EnvironmentThreadShell } from "./models.ts";
+import { sameData } from "./sameData.ts";
 import { hasUnseenRunFailure } from "./threadSettled.ts";
 
 export type ThreadListStatus =
@@ -117,6 +120,87 @@ export function resolveThreadListRowStatus(thread: ThreadListRowStatusInput): Th
   // A runtime failure without a failed run has nothing to date it, so it stays.
   if (status !== "failed" || thread.latestRun?.status !== "failed") return status;
   return hasUnseenRunFailure(thread) ? status : "ready";
+}
+
+/** Side-chat requests appear on their parent; a read failure no longer needs attention. */
+function trayThreadStatus(
+  thread: EnvironmentThreadShell,
+  status: ThreadListStatus,
+): DesktopTrayThread["status"] | null {
+  switch (status) {
+    case "approval":
+    case "action":
+    case "input":
+    case "request":
+      if (thread.lineage.sideChat) return null;
+      return status === "approval" ? "approval" : "input";
+    case "failed":
+    case "limited":
+      return thread.latestRun?.status === "failed" && !hasUnseenRunFailure(thread)
+        ? null
+        : "failed";
+    case "working":
+    case "preparing":
+    case "waiting":
+      return "running";
+    default:
+      return null;
+  }
+}
+
+/** Reuse notification observations so the tray never needs a second shell subscription. */
+export function nextTraySnapshot(input: {
+  readonly previous: readonly DesktopTrayThread[] | null;
+  readonly environments: ReadonlyMap<
+    EnvironmentId,
+    {
+      readonly reconnecting: boolean;
+      readonly previous: ReadonlyMap<
+        ThreadId,
+        {
+          readonly thread: EnvironmentThreadShell;
+          readonly status: ThreadListStatus;
+          readonly settled: boolean;
+        }
+      >;
+    }
+  >;
+  readonly visible: (thread: EnvironmentThreadShell) => boolean;
+  readonly broadcastMode: boolean;
+  readonly projectTitle: (thread: EnvironmentThreadShell) => string;
+}): DesktopTraySnapshot | null {
+  const threads: DesktopTrayThread[] = [];
+  for (const [environmentId, entry] of input.environments) {
+    if (entry.reconnecting) continue;
+    for (const { thread, status } of entry.previous.values()) {
+      const kind = trayThreadStatus(thread, status);
+      if (!kind || thread.archivedAt !== null || !input.visible(thread)) continue;
+      const start = Date.parse(
+        thread.runtime?.activityStartedAt ?? thread.latestRun?.startedAt ?? "",
+      );
+      threads.push({
+        environmentId,
+        threadId: thread.id,
+        status: kind,
+        startedAt: Number.isFinite(start) ? start : null,
+        title: input.broadcastMode ? "" : thread.title,
+        project: input.broadcastMode ? "" : input.projectTitle(thread),
+      });
+    }
+  }
+  if (sameData(threads, input.previous)) return null;
+  // A removed, hidden or disconnected thread is not a completion. An older unread
+  // failure should not suppress the next batch's successful completion.
+  const active = input.previous?.filter((row) => row.status !== "failed") ?? [];
+  const finished =
+    active.length > 0 &&
+    threads.every((row) => row.status === "failed") &&
+    active.every(({ environmentId, threadId }) => {
+      const entry = input.environments.get(environmentId);
+      const state = entry?.previous.get(threadId);
+      return !entry?.reconnecting && state?.settled && !state.thread.source.latestRunQuiet;
+    });
+  return { threads, finished };
 }
 
 /** Whether a row steps back visually: it is busy, or it is read and has nothing new. */

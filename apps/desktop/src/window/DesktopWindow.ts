@@ -1162,8 +1162,8 @@ export const make = Effect.gen(function* () {
     window.on("move", scheduleBoundsPersist);
     window.on("maximize", scheduleBoundsPersist);
     window.on("unmaximize", scheduleBoundsPersist);
-    const shouldHideOnClose = Effect.gen(function* () {
-      if (yield* Ref.get(desktopState.quitting)) return false;
+    const closeToTray = Effect.gen(function* () {
+      if (yield* Ref.get(desktopState.quitting)) return null;
       return yield* Ref.get(desktopState.closeToTray);
     });
     let sessionEnding = false;
@@ -1174,10 +1174,13 @@ export const make = Effect.gen(function* () {
     let trayHostCheck: "none" | "pending" | "missing" = "none";
     window.on("close", (event) => {
       runFork(flushBoundsPersist);
-      if (sessionEnding || trayHostCheck === "missing" || !runSync(shouldHideOnClose)) return;
+      if (sessionEnding || trayHostCheck === "missing") return;
+      const onHidden = runSync(closeToTray);
+      if (!onHidden) return;
       event.preventDefault();
       if (environment.platform !== "linux") {
         window.hide();
+        onHidden();
         return;
       }
       if (trayHostCheck === "pending") return;
@@ -1186,9 +1189,11 @@ export const make = Effect.gen(function* () {
         Effect.gen(function* () {
           const canHide = yield* linuxTrayHostAvailable;
           if (window.isDestroyed()) return;
-          if (canHide && (yield* shouldHideOnClose)) {
+          const onHiddenNow = yield* closeToTray;
+          if (canHide && onHiddenNow && !sessionEnding) {
             trayHostCheck = "none";
             window.hide();
+            onHiddenNow();
             return;
           }
           // Hidden without an icon, the app would run with no way to see or stop it.

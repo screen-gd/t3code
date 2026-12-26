@@ -106,6 +106,9 @@ describe("ElectronWindow", () => {
       getAllWindowsMock.mockReturnValue([auxiliary, ordinary]);
       const current = yield* electronWindow.currentMainOrFirst;
       assert.isTrue(current._tag === "Some" && current.value === ordinary);
+      getFocusedWindowMock.mockReturnValue(auxiliary);
+      const target = yield* electronWindow.focusedMainOrFirst;
+      assert.isTrue(target._tag === "Some" && target.value === ordinary);
     }).pipe(Effect.provide(layerTest)),
   );
 
