@@ -415,6 +415,7 @@ import {
 } from "./preparingComposerImages";
 import { HELD_COMPOSER_SEND_BANNER_ID } from "./ComposerHeldSendBanner";
 import { ComposerControlsBar } from "./ComposerControlsBar";
+import { ComposerPromptCacheTimer } from "./ComposerPromptCacheTimer";
 import { composerCommandKeyHandler } from "./composerCommandKey";
 import { promptSuggestionToAccept, usePromptSuggestion } from "./usePromptSuggestion";
 import { useFreshSessionArmed } from "./freshSessionArms";
@@ -5526,6 +5527,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 )}
               >
                 {composerAttachButton ? <div className="me-2">{composerAttachButton}</div> : null}
+                {routeKind === "server" ? (
+                  <ComposerPromptCacheTimer
+                    threadRef={routeThreadRef}
+                    selection={selectedModelSelection}
+                  />
+                ) : null}
                 {keys.length > 0 ? (
                   <Button
                     type="button"

@@ -20,6 +20,7 @@ import {
 const CLAUDE_CODE_MODEL_ALIASES = new Set(["opus", "sonnet", "haiku", "fable"]);
 
 export interface CompiledClaudeModelSelection {
+  readonly modelSelection: ModelSelection;
   readonly apiModelId: string;
   readonly effort: string | undefined;
   readonly promptEffort: string | undefined;
@@ -66,6 +67,7 @@ export function compileClaudeModelSelection(
       ? apiModelId
       : undefined;
   return {
+    modelSelection: selection,
     apiModelId,
     effort,
     promptEffort,

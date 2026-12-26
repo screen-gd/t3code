@@ -4894,6 +4894,7 @@ export default function ChatView(props: ChatViewProps) {
                     model: activeUsageModel,
                     sources: serverConfig?.usageLimitSources ?? EMPTY_USAGE_LIMIT_SOURCES,
                     contextWindow: activeContextWindow,
+                    nextSelection: pendingHandoffSelection ?? null,
                   }}
                   taskList={detailsTaskList}
                 />

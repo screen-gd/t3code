@@ -37,6 +37,12 @@ Add a second Claude instance with **Add provider** in **Settings → Providers**
   - **Never**: Disables idle compaction prompts.
   - **Scheduled tasks**: After a task continues a thread, T3 Code sends `/compact` right away when the next scheduled run in the same conversation comes after the cache expires. Runs started by a webhook do not trigger this. **Never** turns this off.
 
+## See when the prompt cache expires
+
+The timer in an idle Claude thread's composer shows about how long Claude keeps the conversation cached: 5 minutes or 1 hour after its last request. Once it expires, your next message re-reads the whole conversation at full price.
+
+The timer is hidden while Claude works, and whenever the expiry is unknown: after a compaction or `/clear`, after a reply that added nothing to the cache, and when you pick another model or effort, which starts a new cache. Other providers don't report an expiry.
+
 ## Steering, usage limits, and tasks
 
 - **Steering**: When you steer, T3 immediately asks Claude to move eligible shell commands and subagents to the background. Claude can then read your message while the work continues. Other tools may need to finish first. If Claude exits or drops the message, T3 queues it for the next turn.

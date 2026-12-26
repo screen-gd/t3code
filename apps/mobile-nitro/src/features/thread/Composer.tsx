@@ -187,6 +187,7 @@ import {
   openAssistantCitationSheet,
 } from "./AssistantCitationSheet.tsx";
 import { CompactBeforeSendControl, useCompactBeforeSend } from "./CompactBeforeSend.tsx";
+import { PromptCacheControl, usePromptCache } from "./PromptCacheControl.tsx";
 import { composerChips } from "./composerChips.ts";
 import { nextComposerTextSize } from "./composerTextSize.logic.ts";
 import {
@@ -1227,6 +1228,7 @@ export const Composer = memo(function Composer(props: {
     config: picks.config,
     idle: controls?.busy !== true && (controls?.queuedCount ?? 0) === 0,
   });
+  const promptCache = usePromptCache(props.threadRef, picks.selection, picks.config);
 
   // Attachments upload with their progress in the strip, then leave the draft with the text.
   const performSend = async (
@@ -1801,6 +1803,9 @@ export const Composer = memo(function Composer(props: {
     );
   const trailingControls = (
     <>
+      {expanded && promptCache !== null && !(freshSession && local.offersFreshSession) ? (
+        <PromptCacheControl environmentId={environmentId} cache={promptCache} />
+      ) : null}
       {compactControl}
       {/* The expanded row spells out the model, as apps/mobile's expanded toolbar does. */}
       <ModelChip threadRef={props.threadRef} compact={!expanded} />

@@ -1,6 +1,7 @@
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
+  countdownClock,
   deadlineStore,
   durationClock,
   recordServerClock,
@@ -90,6 +91,26 @@ describe("server clock", () => {
     vi.advanceTimersByTime(2_500);
     expect(elapsedMs()).toBe(12_000);
     expect(listener).toHaveBeenCalledTimes(2);
+    unsubscribe();
+  });
+
+  it("counts down to a host deadline once a minute", () => {
+    const now = 10 * HOUR;
+    vi.useFakeTimers({ now });
+    const environmentId = EnvironmentId.make("countdown");
+    const hostNow = now + HOUR;
+    recordServerClock(environmentId, {
+      serverTimeMs: hostNow,
+      requestedAtMs: now,
+      receivedAtMs: now,
+    });
+    const clock = countdownClock(environmentId, hostNow + 150_500);
+    const shown: number[] = [clock.getSnapshot()];
+    const unsubscribe = clock.subscribe(() => shown.push(clock.getSnapshot()));
+
+    vi.advanceTimersByTime(HOUR);
+    expect(shown).toEqual([3, 2, 1, 0]);
+    expect(vi.getTimerCount()).toBe(0);
     unsubscribe();
   });
 
