@@ -171,6 +171,45 @@ export function toServerClock(environmentId: EnvironmentId, clientMs: number): n
   return clientMs + (serverClockOffsets.get(environmentId) ?? 0);
 }
 
+/**
+ * Whole seconds until a deadline the environment's host stamped, in steps of a minute until less
+ * than one is left. Notifies only when that value changes, and stops at 0.
+ */
+export function countdownClock(
+  environmentId: EnvironmentId,
+  deadlineMs: number,
+): ClockStore<number> {
+  const readLeftMs = () => deadlineMs - toServerClock(environmentId, Date.now());
+  const getSnapshot = () => {
+    const seconds = Math.max(0, Math.floor(readLeftMs() / 1000));
+    return seconds < 60 ? seconds : seconds - (seconds % 60);
+  };
+  return {
+    getSnapshot,
+    subscribe(listener) {
+      let shown = getSnapshot();
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const schedule = () => {
+        const leftMs = readLeftMs();
+        if (!(leftMs >= 1000)) return;
+        timer = setTimeout(
+          () => {
+            const next = getSnapshot();
+            if (next !== shown) {
+              shown = next;
+              listener();
+            }
+            schedule();
+          },
+          (leftMs % (leftMs < 60_000 ? 1000 : 60_000)) + 1,
+        );
+      };
+      schedule();
+      return () => clearTimeout(timer);
+    },
+  };
+}
+
 export interface DeadlineStore extends ClockStore<boolean> {
   /**
    * Re-checks `Date.now()` and notifies if the deadline has passed. For callers

@@ -35,6 +35,8 @@ export function ComposerInlineControl(props: {
   readonly icon?: ComponentProps<typeof SymbolView>["name"];
   readonly renderIcon?: (size: number) => ReactNode;
   readonly label: string;
+  /** Holds a counting label's width, so its digits never shift the row. */
+  readonly labelMinWidth?: number;
   readonly labelEllipsizeMode?: ComponentProps<typeof Text>["ellipsizeMode"];
   readonly suffix?: ReactNode;
   readonly suffixWidth?: number;
@@ -106,7 +108,9 @@ export function ComposerInlineControl(props: {
                   : props.emphasized || props.selected
                     ? "text-foreground"
                     : "text-foreground-muted",
+                props.labelMinWidth !== undefined && "tabular-nums",
               )}
+              style={{ minWidth: props.labelMinWidth }}
               numberOfLines={1}
               ellipsizeMode={props.labelEllipsizeMode}
             >

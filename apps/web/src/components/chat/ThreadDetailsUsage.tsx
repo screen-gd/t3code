@@ -1,6 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { AuthProvidersManageScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type {
   ServerProviderUsageWindow,
@@ -29,6 +30,7 @@ import { useClientSettings, usePrimarySettings } from "../../hooks/useSettings";
 import { useNowMinute } from "../../hooks/useNowMinute";
 import { EMPTY_SERVER_PROVIDERS, serverEnvironment } from "../../state/server";
 import { useEnvironmentScope } from "../../state/session";
+import type { ThreadPromptCache } from "@t3tools/client-runtime/state/prompt-cache";
 import type { ContextWindowSnapshot } from "@t3tools/client-runtime/state/context-window";
 import { resolveProvidersForCwd } from "@t3tools/client-runtime/providerSkills";
 import { useFormattingLocale } from "../../i18n/I18nProvider";
@@ -47,6 +49,7 @@ import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { THREAD_DETAILS_PANEL_CHEVRON_CLASS } from "./threadDetailsPanelStyles";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
+import { type PromptCacheTarget, usePromptCache, usePromptCacheText } from "./usePromptCache";
 import {
   nextPoolReset,
   poolSources,
@@ -72,6 +75,8 @@ export interface ThreadDetailsUsageInput {
   readonly model: string | null;
   readonly sources: UsageLimitSourceSnapshots;
   readonly contextWindow: ContextWindowSnapshot | null;
+  /** What the next message runs on, which decides whether it reuses the prompt cache. */
+  readonly nextSelection: ModelSelection | null;
 }
 
 export type UsageTone = "error" | "warning" | null;
@@ -92,7 +97,7 @@ export function ThreadDetailsUsage({
   model,
   sources,
   cwd,
-}: Omit<ThreadDetailsUsageInput, "contextWindow"> & {
+}: Omit<ThreadDetailsUsageInput, "contextWindow" | "nextSelection"> & {
   readonly environmentId: EnvironmentId;
   readonly cwd: string | null;
 }) {
@@ -346,7 +351,13 @@ function UsageAccessRow({
 }
 
 /** The thread's context window. The bar fills as context is used; the tick marks auto-compaction. */
-export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowSnapshot }) {
+export function ThreadDetailsContext({
+  usage,
+  children,
+}: {
+  readonly usage: ContextWindowSnapshot;
+  readonly children?: ReactNode;
+}) {
   const maxTokens = usage.maxTokens != null && usage.maxTokens > 0 ? usage.maxTokens : null;
   const used =
     maxTokens !== null && usage.usedPercentage !== null
@@ -437,8 +448,40 @@ export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowS
             </>
           }
         />
+        {children}
       </div>
     </ThreadDetailsSection>
+  );
+}
+
+/** Time left on the thread's prompt cache; nothing while that is unknown. */
+export function ThreadDetailsPromptCache(target: PromptCacheTarget) {
+  const cache = usePromptCache(target);
+  return cache ? (
+    <PromptCacheRow environmentId={target.threadRef.environmentId} cache={cache} />
+  ) : null;
+}
+
+function PromptCacheRow(props: {
+  readonly environmentId: EnvironmentId;
+  readonly cache: ThreadPromptCache;
+}) {
+  const gt = useGT();
+  const { tone, label, title, detail } = usePromptCacheText(props.environmentId, props.cache);
+  return (
+    <UsageRow
+      label={gt({ context: "prompt cache row label" })`Cache`}
+      fill={null}
+      tone={tone === "expiring" ? "warning" : null}
+      value={label}
+      description={[detail]}
+      tooltip={
+        <div className="flex max-w-64 flex-col gap-0.5">
+          <span className="text-foreground">{title}</span>
+          <span className="text-muted-foreground">{detail}</span>
+        </div>
+      }
+    />
   );
 }
 

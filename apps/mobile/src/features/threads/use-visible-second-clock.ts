@@ -1,5 +1,5 @@
 import { useIsFocused } from "@react-navigation/native";
-import { durationClock, secondTick } from "@t3tools/client-runtime/clock";
+import { countdownClock, durationClock, secondTick } from "@t3tools/client-runtime/clock";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { useMemo, useSyncExternalStore } from "react";
 
@@ -29,6 +29,15 @@ export function useVisibleElapsedClock(
     [environmentId, startedAtMs],
   );
   return useVisibleClock(clock, startedAtMs !== null);
+}
+
+/** `countdownClock` while the thread is on screen. */
+export function useVisibleCountdown(environmentId: EnvironmentId, deadlineMs: number): number {
+  const clock = useMemo(
+    () => countdownClock(environmentId, deadlineMs),
+    [environmentId, deadlineMs],
+  );
+  return useVisibleClock(clock, true);
 }
 
 function useVisibleClock(

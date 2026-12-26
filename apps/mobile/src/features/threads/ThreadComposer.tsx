@@ -4,6 +4,7 @@ import * as Dialog from "../../components/ui/Dialog";
 import type { ComposerTextPaste } from "../../native/T3ComposerEditor.types";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import type { ThreadPromptCache } from "@t3tools/client-runtime/state/prompt-cache";
 import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { isSkillReloadCommand } from "@t3tools/client-runtime/providerSkills";
@@ -139,6 +140,7 @@ import {
   type ComposerSendPresentation,
 } from "./composerSendPresentation";
 import { useSubmitAfterNativeImages } from "./useSubmitAfterNativeImages";
+import { ComposerPromptCacheControl } from "./ComposerPromptCacheControl";
 import { ComposerCommandPopover } from "./ComposerCommandPopover";
 import { ComposerPopoverAnchor } from "./ComposerPopoverAnchor";
 import { ComposerQueuedEditAttachments } from "./ComposerQueuedEdit";
@@ -193,6 +195,8 @@ export interface ThreadComposerProps {
     readonly keepFullHistory: boolean;
     readonly toggleKeepFullHistory: () => void;
   } | null;
+  /** The prompt cache the next send reuses; null while its expiry is unknown. */
+  readonly promptCache?: ThreadPromptCache | null;
   /** Arms a fresh session for the next message; absent where `/clear` is unavailable. */
   readonly onFreshSession?: () => void;
   readonly onForkLatest?: ForkLatest | undefined;
@@ -1352,6 +1356,13 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
                   className="min-w-0 shrink flex-row items-center"
                   entering={compactEditor.toolbarControlsEntering}
                 >
+                  {compactEditor.isExpanded && props.promptCache ? (
+                    <ComposerPromptCacheControl
+                      environmentId={props.environmentId}
+                      cache={props.promptCache}
+                      size={usesLargeControls ? "large" : "regular"}
+                    />
+                  ) : null}
                   {compactControl}
                   {modelControl}
                 </Animated.View>

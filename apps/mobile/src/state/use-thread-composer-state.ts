@@ -19,6 +19,10 @@ import {
 import { readEnvironmentScope } from "./session";
 import { useAtomValue } from "@effect/atom-react";
 import { compactBeforeSendTokens } from "@t3tools/client-runtime/state/context-window";
+import {
+  promptCacheApplies,
+  selectThreadPromptCache,
+} from "@t3tools/client-runtime/state/prompt-cache";
 import { threadRuntimeIsActive } from "@t3tools/client-runtime/state/shell";
 import {
   runStopRequested,
@@ -561,6 +565,17 @@ export function useThreadComposerState(input: {
     selectedDraft.freshContext === true
       ? null
       : resumeCompactionTokens(modelSelection, "", new Date(nowMinuteMs).toISOString());
+  const threadPromptCache = useThreadStructureValue(
+    selectedThreadDetailRef,
+    selectThreadPromptCache,
+  );
+  const promptCache =
+    threadPromptCache !== null &&
+    modelSelection !== null &&
+    selectedDraft.freshContext !== true &&
+    promptCacheApplies(threadPromptCache, modelSelection, serverConfig?.providers ?? [])
+      ? threadPromptCache
+      : null;
   const fullHistoryThreadKeys = useAtomValue(fullHistoryThreadKeysAtom);
   const keepFullHistory =
     selectedThreadKey !== null && fullHistoryThreadKeys[selectedThreadKey] === true;
@@ -1172,6 +1187,7 @@ export function useThreadComposerState(input: {
             keepFullHistory,
             toggleKeepFullHistory: () => setKeepFullHistory(selectedThreadKey, !keepFullHistory),
           },
+    promptCache,
     composerDraftKey,
     followUpBehavior,
     canSteerActiveTurn,

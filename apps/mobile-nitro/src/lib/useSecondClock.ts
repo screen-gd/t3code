@@ -1,4 +1,4 @@
-import { durationClock, secondTick } from "@t3tools/client-runtime/clock";
+import { countdownClock, durationClock, secondTick } from "@t3tools/client-runtime/clock";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { useMemo, useSyncExternalStore } from "react";
 
@@ -18,6 +18,15 @@ export function useElapsedClock(environmentId: EnvironmentId, startedAtMs: numbe
     [environmentId, startedAtMs],
   );
   return useClock(clock, startedAtMs !== null);
+}
+
+/** `countdownClock` while the app is in the foreground. */
+export function useCountdownClock(environmentId: EnvironmentId, deadlineMs: number): number {
+  const clock = useMemo(
+    () => countdownClock(environmentId, deadlineMs),
+    [environmentId, deadlineMs],
+  );
+  return useClock(clock, true);
 }
 
 function useClock(
