@@ -186,6 +186,7 @@ const runStubbedDesktop = (stub: StubbedDesktop) =>
         Effect.provideService(DesktopTray.DesktopTray, {
           initialize: stub.record("tray"),
           configure: () => Effect.void,
+          update: () => Effect.void,
         }),
         Effect.provideService(DesktopState.DesktopState, {
           quitting,

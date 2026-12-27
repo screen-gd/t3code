@@ -1,3 +1,4 @@
+import { DesktopTraySnapshot } from "@t3tools/contracts/ipc";
 import { ClientSettingsSchema } from "@t3tools/contracts/settings";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -30,7 +31,17 @@ export const setClientSettings = DesktopIpc.makeIpcMethod({
     const tray = yield* DesktopTray.DesktopTray;
     yield* clientSettings.set(settings);
     yield* snapShot.configure(settings);
-    yield* tray.configure(settings.keepRunningInTray);
+    yield* tray.configure(settings);
     yield* applyLanguage(settings.language);
+  }),
+});
+
+export const setTraySnapshot = DesktopIpc.makeIpcMethod({
+  channel: IpcChannels.SET_TRAY_SNAPSHOT_CHANNEL,
+  payload: DesktopTraySnapshot,
+  result: Schema.Void,
+  handler: Effect.fn("desktop.ipc.tray.snapshot")(function* (snapshot) {
+    const tray = yield* DesktopTray.DesktopTray;
+    yield* tray.update(snapshot);
   }),
 });

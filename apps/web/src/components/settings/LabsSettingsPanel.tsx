@@ -60,7 +60,7 @@ export function LabsSettingsPanel() {
         <WorkflowSkippedRunsRow />
         <BackgroundCompactionRow />
         <FastWorktreeCheckoutRow />
-        {isElectron && !isMacPlatform(navigator.platform) ? <KeepRunningInTrayRow /> : null}
+        {isElectron ? <KeepRunningInTrayRow /> : null}
         <DeleteOldToolCallsRow />
       </SettingsSection>
     </SettingsPageContainer>
@@ -220,39 +220,69 @@ function KeepRunningInTrayRow() {
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
   return (
-    <SettingsRow
-      {...searchableSetting("keep-running-in-tray")}
-      devicePreference
-      description={
-        navigator.platform.toLowerCase().includes("linux")
-          ? gt`Closing the window keeps T3 Code running in the system tray, so agents and remote connections keep working. Open or quit it from the tray icon. If your desktop has no system tray, closing the window quits T3 Code.`
-          : gt`Closing the window keeps T3 Code running in the system tray, so agents and remote connections keep working. Open or quit it from the tray icon.`
-      }
-      status={permissionMessage}
-      control={
+    <>
+      <SettingsRow
+        {...searchableSetting("keep-running-in-tray")}
+        devicePreference
+        description={
+          isMacPlatform(navigator.platform)
+            ? gt`Keep agents and remote connections running when you close the window. Open or quit T3 Code from the menu bar.`
+            : navigator.platform.toLowerCase().includes("linux")
+              ? gt`Closing the window keeps T3 Code running in the system tray, so agents and remote connections keep working. Open or quit it from the tray icon. If your desktop has no system tray, closing the window quits T3 Code.`
+              : gt`Closing the window keeps T3 Code running in the system tray, so agents and remote connections keep working. Open or quit it from the tray icon.`
+        }
+        status={permissionMessage}
+        control={
+          <>
+            {settings.keepRunningInTray && !hasDesktopNotifications(mode) ? (
+              <Button
+                size="xs"
+                variant="secondary"
+                disabled={requesting}
+                onClick={() =>
+                  void setMode(
+                    hasNotificationSound(mode) ? "notifications-and-sound" : "notifications",
+                  )
+                }
+              >
+                <T>Turn on notifications</T>
+              </Button>
+            ) : null}
+            <Switch
+              checked={settings.keepRunningInTray}
+              onCheckedChange={(checked) => updateSettings({ keepRunningInTray: Boolean(checked) })}
+              aria-label={gt`Keep running in tray`}
+            />
+          </>
+        }
+      />
+      {settings.keepRunningInTray ? (
         <>
-          {settings.keepRunningInTray && !hasDesktopNotifications(mode) ? (
-            <Button
-              size="xs"
-              variant="secondary"
-              disabled={requesting}
-              onClick={() =>
-                void setMode(
-                  hasNotificationSound(mode) ? "notifications-and-sound" : "notifications",
-                )
-              }
-            >
-              <T>Turn on notifications</T>
-            </Button>
-          ) : null}
-          <Switch
-            checked={settings.keepRunningInTray}
-            onCheckedChange={(checked) => updateSettings({ keepRunningInTray: Boolean(checked) })}
-            aria-label={gt`Keep running in tray`}
+          <SettingsRow
+            devicePreference
+            title={gt`Show a reminder when closing to the tray`}
+            control={
+              <Switch
+                checked={settings.trayShowReminder}
+                onCheckedChange={(checked) => updateSettings({ trayShowReminder: checked })}
+                aria-label={gt`Show a reminder when closing to the tray`}
+              />
+            }
+          />
+          <SettingsRow
+            devicePreference
+            title={gt`Notify when all agents finish`}
+            control={
+              <Switch
+                checked={settings.trayNotifyOnFinish}
+                onCheckedChange={(checked) => updateSettings({ trayNotifyOnFinish: checked })}
+                aria-label={gt`Notify when all agents finish`}
+              />
+            }
           />
         </>
-      }
-    />
+      ) : null}
+    </>
   );
 }
 

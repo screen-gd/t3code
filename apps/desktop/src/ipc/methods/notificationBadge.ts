@@ -4,6 +4,7 @@ import * as Schema from "effect/Schema";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 
 import * as ElectronApp from "../../electron/ElectronApp.ts";
+import { isAuxiliaryWindow } from "../../electron/ElectronWindow.ts";
 import * as DesktopIpc from "../DesktopIpc.ts";
 import { SET_NOTIFICATION_BADGE_CHANNEL } from "../channels.ts";
 
@@ -17,12 +18,17 @@ const NotificationBadge = Schema.Struct({
   ),
 });
 
+function conversationFocused() {
+  const focused = Electron.BrowserWindow.getFocusedWindow();
+  return focused && !isAuxiliaryWindow(focused);
+}
+
 function applyNotificationBadge(
   platform: NodeJS.Platform,
   { count, image }: typeof NotificationBadge.Type,
 ): void {
   try {
-    if (Electron.BrowserWindow.getFocusedWindow()) count = 0;
+    if (conversationFocused()) count = 0;
     if (platform === "win32") {
       const overlay = count > 0 && image ? Electron.nativeImage.createFromDataURL(image) : null;
       for (const window of Electron.BrowserWindow.getAllWindows()) {
@@ -59,12 +65,17 @@ export const installNotificationBadge = Effect.fn("desktop.ipc.installNotificati
         result: Schema.Void,
         handler: (badge) =>
           Effect.sync(() => {
-            if (badge.count > 0 && Electron.BrowserWindow.getFocusedWindow()) clear();
+            if (badge.count > 0 && conversationFocused()) clear();
             else applyNotificationBadge(platform, badge);
           }),
       }),
     );
-    yield* app.on("browser-window-focus", clear);
+    yield* app.on(
+      "browser-window-focus",
+      (_event: Electron.Event, window: Electron.BrowserWindow) => {
+        if (!isAuxiliaryWindow(window)) clear();
+      },
+    );
     yield* app.on("before-quit", clear);
     yield* Effect.addFinalizer(() => Effect.sync(clear));
   },

@@ -898,7 +898,8 @@ describe("DesktopWindow", () => {
           const state = yield* DesktopState.DesktopState;
           yield* desktopWindow.handleBackendReady(new URL("http://127.0.0.1:3773"));
           // Quitting before creation blocks the window; flip the refs after it exists.
-          yield* Ref.set(state.closeToTray, closeToTray);
+          const onHidden = vi.fn();
+          yield* Ref.set(state.closeToTray, closeToTray ? onHidden : null);
           yield* Ref.set(state.quitting, quitting);
 
           const close = fakeWindow.windowListeners.get("close");
@@ -914,6 +915,7 @@ describe("DesktopWindow", () => {
 
           assert.equal(preventDefault.mock.calls.length, expectHidden ? 1 : 0);
           assert.equal(fakeWindow.hide.mock.calls.length, expectHidden ? 1 : 0);
+          assert.equal(onHidden.mock.calls.length, expectHidden ? 1 : 0);
         }).pipe(Effect.provide(layer));
       }),
   );
@@ -937,12 +939,14 @@ describe("DesktopWindow", () => {
           const desktopWindow = yield* DesktopWindow.DesktopWindow;
           const state = yield* DesktopState.DesktopState;
           yield* desktopWindow.handleBackendReady(new URL("http://127.0.0.1:3773"));
-          yield* Ref.set(state.closeToTray, true);
+          const onHidden = vi.fn();
+          yield* Ref.set(state.closeToTray, onHidden);
 
           const close = fakeWindow.windowListeners.get("close");
           if (!close) return yield* Effect.die("the close listener was not registered");
           close({ preventDefault: vi.fn() });
           assert.equal(fakeWindow.hide.mock.calls.length, available ? 1 : 0);
+          assert.equal(onHidden.mock.calls.length, available ? 1 : 0);
           assert.equal(fakeWindow.close.mock.calls.length, available ? 0 : 1);
 
           // Electron emits close again for the window.close() above; that one must go through.

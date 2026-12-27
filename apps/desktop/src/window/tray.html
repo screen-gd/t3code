@@ -1,0 +1,322 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; img-src data:"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color-scheme: dark;
+        color: #fafafa;
+        font:
+          14px/1.35 -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          system-ui,
+          sans-serif;
+        user-select: none;
+        --muted: #c2c4cd;
+        --line: #ffffff22;
+        --hover: #ffffff16;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      main {
+        display: flex;
+        flex-direction: column;
+        max-height: var(--limit);
+        border-radius: 14px;
+        border: 1px solid #ffffff36;
+        background: linear-gradient(145deg, #252832, #191a20);
+        overflow: hidden;
+      }
+      header,
+      button,
+      footer {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      header {
+        padding: 16px 14px 15px 19px;
+      }
+      img {
+        width: 34px;
+        height: 34px;
+        border-radius: 25%;
+      }
+      .grow {
+        flex: 1;
+        min-width: 0;
+      }
+      strong {
+        font-size: 17px;
+        font-weight: 600;
+      }
+      small,
+      .meta,
+      h2 {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      small {
+        display: block;
+        margin-top: 3px;
+      }
+      button {
+        width: 100%;
+        padding: 9px 11px;
+        color: inherit;
+        background: transparent;
+        font: inherit;
+        text-align: left;
+        border-radius: 6px;
+        border: 0;
+        cursor: pointer;
+      }
+      button:hover,
+      button:focus-visible {
+        background: var(--hover);
+      }
+      button:focus-visible {
+        outline: 2px solid #99d1ff;
+        outline-offset: -2px;
+      }
+      header button {
+        width: auto;
+        color: var(--muted);
+        padding: 7px;
+      }
+      section,
+      nav {
+        padding: 7px 8px;
+        border-top: 1px solid var(--line);
+      }
+      section {
+        overflow-y: auto;
+        scrollbar-width: thin;
+        min-height: 0;
+      }
+      nav {
+        flex-shrink: 0;
+      }
+      h2 {
+        margin: 5px 11px;
+        font-weight: 600;
+      }
+      #active {
+        width: 100%;
+        font-weight: 600;
+        color: var(--muted);
+      }
+      #active[aria-expanded="false"] svg {
+        transform: rotate(-90deg);
+      }
+      .task {
+        min-height: 58px;
+      }
+      .task .grow > * {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .task .meta {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-variant-numeric: tabular-nums;
+      }
+      .meta svg {
+        width: 15px;
+      }
+      svg {
+        width: 18px;
+        height: 18px;
+        flex: none;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .approval,
+      .input {
+        color: #ffc365;
+      }
+      .failed {
+        color: #ff939e;
+      }
+      .running {
+        color: #86c7ff;
+      }
+      [aria-checked="false"] .check {
+        visibility: hidden;
+      }
+      .reminder header {
+        padding-bottom: 10px;
+        gap: 8px;
+      }
+      .reminder img {
+        width: 23px;
+        height: 23px;
+      }
+      .reminder #app {
+        font-size: 14px;
+        font-weight: 400;
+      }
+      article {
+        padding: 0 19px 17px;
+        line-height: 1.55;
+      }
+      p {
+        color: #e1e1e7;
+        margin: 6px 0 0;
+      }
+      footer {
+        padding: 13px 16px;
+        background: #0002;
+        gap: 8px;
+      }
+      footer button {
+        background: #ffffff14;
+        justify-content: center;
+        text-align: center;
+      }
+      footer button:hover {
+        background: #ffffff28;
+      }
+      .darwin main {
+        border-radius: 17px;
+        background: #282831f2;
+      }
+      .darwin {
+        --hover: #216bcc;
+        font-size: 13px;
+      }
+      .darwin header {
+        padding: 12px 14px;
+      }
+      .darwin strong {
+        font-size: 15px;
+      }
+      .darwin section,
+      .darwin nav {
+        padding: 5px 6px;
+      }
+      .darwin button {
+        min-height: 29px;
+        padding-block: 5px;
+        gap: 8px;
+      }
+      .darwin .task {
+        min-height: 34px;
+      }
+      .darwin .task small,
+      .darwin .task .meta svg {
+        display: none;
+      }
+      .darwin button:hover * {
+        color: white;
+      }
+      .darwin svg {
+        width: 16px;
+      }
+      .linux main {
+        border-radius: 7px;
+        background: #24272e;
+      }
+      .linux {
+        --hover: #3daee946;
+      }
+      .linux button {
+        border-radius: 4px;
+        padding: 7px 9px;
+        min-height: 34px;
+        gap: 10px;
+      }
+      .linux button:hover {
+        box-shadow: inset 0 0 0 1px #3daee9;
+      }
+      .linux header {
+        padding: 12px;
+      }
+      .linux section,
+      .linux nav {
+        padding: 5px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <img alt="" />
+        <div class="grow"><strong id="app"></strong><small id="summary"></small></div>
+        <button data-action="settings">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M9.5 4 10 2h4l.5 2 2 1.2 2.3-.6 2 3.5-1.6 1.8v4.2l1.6 1.8-2 3.5-2.3-.6-2 1.2-.5 2h-4l-.5-2-2-1.2-2.3.6-2-3.5 1.6-1.8V9.9L3.2 8.1l2-3.5 2.3.6Z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0"
+            />
+          </svg>
+        </button>
+        <button data-action="close">
+          <svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19" /></svg>
+        </button>
+      </header>
+      <section>
+        <h2 id="attention"></h2>
+        <div id="needs"></div>
+        <h2 id="running"></h2>
+        <button id="active">
+          <span class="grow"></span><svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7" /></svg>
+        </button>
+        <div id="runs"></div>
+      </section>
+      <nav>
+        <button data-action="notify" role="switch">
+          <svg viewBox="0 0 24 24">
+            <path d="M6 10a6 6 0 1 1 12 0q0 5 3 7H3q3-2 3-7M10 20q2 2 4 0M4 3 2 7m18-4 2 4" />
+          </svg>
+          <span class="grow" id="notify"></span>
+          <svg class="check" viewBox="0 0 24 24"><path d="m3 12 6 6L21 6" /></svg>
+        </button>
+      </nav>
+      <nav>
+        <button data-action="open">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 3h16q2 0 2 2v14q0 2-2 2H4q-2 0-2-2V5q0-2 2-2ZM2 8h20M6 5.5h.1M9 5.5h.1" />
+          </svg>
+          <span class="open"></span>
+        </button>
+        <button data-action="quit">
+          <svg viewBox="0 0 24 24"><path d="M12 2v9M6 5a9 9 0 1 0 12 0" /></svg>
+          <span class="grow" id="quit"></span><span class="meta" id="shortcut"></span>
+        </button>
+      </nav>
+      <article>
+        <strong id="headline"></strong>
+        <p id="message"></p>
+      </article>
+      <footer>
+        <button class="open" data-action="open"></button
+        ><button id="settings" data-action="settings"></button>
+      </footer>
+    </main>
+    <template>
+      <button class="task">
+        <svg viewBox="0 0 24 24"><path /></svg>
+        <span class="grow"><span dir="auto"></span><small dir="auto"></small></span>
+        <span class="meta"
+          ><span></span><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></svg
+        ></span>
+      </button>
+    </template>
+  </body>
+</html>
